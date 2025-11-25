@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PredictFi - 去中心化预测市场</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e1a;
+            color: #fff;
+            overflow-x: hidden;
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* 头部导航 - 缩小高度 */
+        .header {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid #1e293b;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            height: 60px;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 2rem;
+            height: 100%;
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .nav-link {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .wallet-section {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .balance-display {
+            display: flex;
+            flex-direction: column;
+            text-align: right;
+        }
+
+        .balance-item {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .balance-value {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .connect-btn {
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            border: none;
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .connect-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* 主布局 - 优化尺寸 */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            gap: 15px;
+            margin-top: 70px;
+            padding: 15px;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* 左侧盘口列表 - 缩小宽度和间距 */
+        .markets-sidebar {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 15px;
+            height: fit-content;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .markets-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .markets-header h3 {
+            font-size: 1rem;
+            margin: 0;
+        }
+
+        .market-filters {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: 1px solid #334155;
+            color: #94a3b8;
+            padding: 6px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.8rem;
+        }
+
+        .filter-btn.active,
+        .filter-btn:hover {
+            border-color: #3b82f6;
+            color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .market-item {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid #334155;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .market-item:hover {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .market-item.active {
+            border-color: #3b82f6;
+            background: rgba(59, 130, 246, 0.2);
+        }
+
+        .market-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+
+        .market-odds {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .odds-yes {
+            color: #22c55e;
+        }
+
+        .odds-no {
+            color: #ef4444;
+        }
+
+        /* 中间主内容区 - 压缩空间 */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            min-height: 0;
+        }
+
+        .content-section {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 15px;
+            display: none;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        .content-section h2 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #3b82f6;
+        }
+
+        /* 盘口详情 - 紧凑布局 */
+        .market-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .market-info {
+            border-bottom: 1px solid #334155;
+            padding-bottom: 15px;
+        }
+
+        .market-info h2 {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+
+        .market-info p {
+            font-size: 0.9rem;
+            color: #94a3b8;
+            line-height: 1.4;
+        }
+
+        .market-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .meta-item {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .meta-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .meta-value {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        /* 下注区 - 紧凑设计 */
+        .betting-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .bet-option {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 6px;
+            padding: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .bet-option:hover {
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .bet-option.yes {
+            border: 2px solid #22c55e;
+        }
+
+        .bet-option.no {
+            border: 2px solid #ef4444;
+        }
+
+        .bet-option.selected {
+            transform: scale(1.02);
+        }
+
+        .option-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .option-odds {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+
+        .option-price {
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+
+        .bet-form {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 10px;
+        }
+
+        .bet-input {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid #334155;
+            border-radius: 5px;
+            padding: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+        }
+
+        .bet-btn {
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        /* 我的下注记录 - 紧凑显示 */
+        .my-bets {
+            margin-top: 15px;
+        }
+
+        .my-bets h4 {
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+
+        .bet-record {
+            background: rgba(30, 41, 59, 0.3);
+            border-radius: 5px;
+            padding: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        /* 直播区域 - 缩小高度 */
+        .live-stream {
+            background: #000;
+            border-radius: 6px;
+            aspect-ratio: 16/9;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            max-height: 250px;
+        }
+
+        .stream-placeholder {
+            color: #94a3b8;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .stream-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* 右侧面板 - 缩小宽度 */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+
+        .panel-section {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .panel-title {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #3b82f6;
+        }
+
+        /* 交换模块 - 紧凑设计 */
+        .exchange-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .token-input-group {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .token-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .token-label {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .token-balance {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .token-input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .token-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .token-selector {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid #3b82f6;
+            color: #3b82f6;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .exchange-arrow {
+            text-align: center;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 8px;
+        }
+
+        .exchange-btn {
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            border: none;
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* K线图 - 缩小高度 */
+        .chart-container {
+            height: 200px;
+            background: rgba(30, 41, 59, 0.3);
+            border-radius: 6px;
+            padding: 8px;
+        }
+
+        .mini-chart {
+            height: 120px;
+        }
+
+        /* 质押模块 - 紧凑布局 */
+        .staking-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .staking-stat {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #22c55e;
+        }
+
+        .staking-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .staking-input {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid #334155;
+            border-radius: 5px;
+            padding: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+        }
+
+        .staking-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .stake-btn {
+            background: linear-gradient(45deg, #22c55e, #16a34a);
+            border: none;
+            color: white;
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .unstake-btn {
+            background: linear-gradient(45deg, #ef4444, #dc2626);
+            border: none;
+            color: white;
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        /* 推广模块 - 紧凑设计 */
+        .referral-code {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid #334155;
+            border-radius: 5px;
+            padding: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+        }
+
+        .copy-btn {
+            background: rgba(59, 130, 246, 0.2);
+            border: 1px solid #3b82f6;
+            color: #3b82f6;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .referral-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .referral-stat {
+            background: rgba(30, 41, 59, 0.5);
+            padding: 8px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .level-breakdown {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        .level-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .level-item:last-child {
+            border-bottom: none;
+        }
+
+        /* 模态框 */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 20px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            font-size: 1.3rem;
+            cursor: pointer;
+        }
+
+        /* 通知 */
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: #0f172a;
+            border: 1px solid #1e293b;
+            border-radius: 6px;
+            padding: 12px;
+            max-width: 280px;
+            z-index: 3000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            font-size: 0.85rem;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            border-color: #22c55e;
+        }
+
+        .notification.error {
+            border-color: #ef4444;
+        }
+
+        /* 响应式设计 - 优化H5移动端 */
+        @media (max-width: 1200px) {
+            .main-layout {
+                grid-template-columns: 240px 1fr 280px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+                margin-top: 60px;
+            }
+
+            .markets-sidebar,
+            .right-panel {
+                order: 2;
+                max-height: none;
+            }
+
+            .main-content {
+                order: 1;
+            }
+
+            .betting-section {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .market-meta {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* H5移动端优化 */
+        @media (max-width: 768px) {
+            body {
+                font-size: 16px;
+                -webkit-text-size-adjust: 100%;
+            }
+
+            .header {
+                height: 56px;
+            }
+
+            .nav {
+                padding: 0.5rem 1rem;
+                flex-wrap: wrap;
+            }
+
+            .logo {
+                font-size: 1.1rem;
+            }
+
+            .nav-links {
+                display: none;
+                position: fixed;
+                top: 56px;
+                left: 0;
+                right: 0;
+                background: rgba(15, 23, 42, 0.98);
+                backdrop-filter: blur(20px);
+                flex-direction: column;
+                padding: 1rem;
+                border-bottom: 1px solid #1e293b;
+                z-index: 999;
+            }
+
+            .nav-links.mobile-open {
+                display: flex;
+            }
+
+            .nav-link {
+                width: 100%;
+                text-align: center;
+                padding: 0.75rem;
+                margin: 0.25rem 0;
+                border-radius: 8px;
+                font-size: 1rem;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+                background: none;
+                border: none;
+                color: #94a3b8;
+                font-size: 1.5rem;
+                cursor: pointer;
+                padding: 0.5rem;
+            }
+
+            .wallet-section {
+                flex-direction: column;
+                gap: 0.5rem;
+                font-size: 0.9rem;
+            }
+
+            .main-layout {
+                margin-top: 66px;
+                padding: 8px;
+                gap: 8px;
+            }
+
+            .markets-sidebar,
+            .panel-section,
+            .content-section {
+                padding: 12px;
+                border-radius: 8px;
+            }
+
+            .market-item {
+                padding: 10px;
+                margin-bottom: 6px;
+                touch-action: manipulation;
+            }
+
+            .market-title {
+                font-size: 0.9rem;
+                line-height: 1.4;
+            }
+
+            .bet-option {
+                padding: 20px 15px;
+                touch-action: manipulation;
+                min-height: 120px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+
+            .option-title {
+                font-size: 1.1rem;
+                margin-bottom: 10px;
+            }
+
+            .option-odds {
+                font-size: 1.8rem;
+                margin: 10px 0;
+            }
+
+            .bet-form {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                margin-top: 20px;
+            }
+
+            .bet-input,
+            .bet-btn {
+                padding: 12px;
+                font-size: 1rem;
+                border-radius: 8px;
+            }
+
+            .bet-btn {
+                min-height: 48px;
+                font-weight: 600;
+            }
+
+            .token-input-group {
+                padding: 15px;
+                border-radius: 8px;
+            }
+
+            .token-input {
+                font-size: 1.1rem;
+                padding: 4px 0;
+            }
+
+            .token-selector {
+                padding: 8px 12px;
+                font-size: 1rem;
+                min-width: 80px;
+                text-align: center;
+            }
+
+            .exchange-btn,
+            .stake-btn,
+            .unstake-btn {
+                padding: 12px;
+                font-size: 1rem;
+                border-radius: 8px;
+                min-height: 48px;
+            }
+
+            .modal-content {
+                margin: 10px;
+                padding: 15px;
+                border-radius: 12px;
+                width: calc(100% - 20px);
+                max-height: calc(100vh - 40px);
+            }
+
+            .notification {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-layout {
+                padding: 6px;
+                gap: 6px;
+            }
+
+            .market-meta {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .betting-section {
+                gap: 8px;
+            }
+
+            .bet-option {
+                min-height: 100px;
+                padding: 15px 10px;
+            }
+
+            .option-odds {
+                font-size: 1.6rem;
+            }
+
+            .staking-stats,
+            .referral-stats {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+        }
+
+        /* 触摸优化 */
+        @media (hover: none) and (pointer: coarse) {
+            .market-item,
+            .bet-option,
+            .filter-btn,
+            .nav-link,
+            .bet-btn,
+            .exchange-btn,
+            .stake-btn,
+            .unstake-btn {
+                -webkit-tap-highlight-color: transparent;
+                user-select: none;
+            }
+
+            .market-item:active {
+                transform: scale(0.98);
+                background: rgba(59, 130, 246, 0.2);
+            }
+
+            .bet-option:active {
+                transform: scale(0.98);
+            }
+
+            .btn:active,
+            button:active {
+                transform: scale(0.95);
+            }
+        }
+
+        /* 隐藏移动端菜单按钮 */
+        .mobile-menu-btn {
+            display: none;
+        }
+
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.3);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.5);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部导航 -->
+    <header class="header">
+        <nav class="nav">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i> PredictFi
+            </div>
+            <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="nav-links" id="navLinks">
+                <a href="#" class="nav-link active" data-section="markets">市场</a>
+                <a href="#" class="nav-link" data-section="exchange">交换</a>
+                <a href="#" class="nav-link" data-section="staking">质押</a>
+                <a href="#" class="nav-link" data-section="referral">推广</a>
+            </div>
+            <div class="wallet-section">
+                <div class="balance-display">
+                    <div class="balance-item">USDT: <span class="balance-value" id="usdtBalance">10,000.00</span></div>
+                    <div class="balance-item">PFI: <span class="balance-value" id="pfiBalance">5,000.00</span></div>
+                </div>
+                <button class="connect-btn" onclick="connectWallet()">连接钱包</button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- 主布局 -->
+    <div class="main-layout">
+        <!-- 左侧盘口列表 -->
+        <aside class="markets-sidebar">
+            <div class="markets-header">
+                <h3>盘口市场</h3>
+                <i class="fas fa-filter"></i>
+            </div>
+            
+            <div class="market-filters">
+                <button class="filter-btn active" data-filter="all">全部</button>
+                <button class="filter-btn" data-filter="sports">体育赛事</button>
+                <button class="filter-btn" data-filter="crypto">加密行情</button>
+                <button class="filter-btn" data-filter="kol">KOL事件</button>
+                <button class="filter-btn" data-filter="politics">政治选举</button>
+            </div>
+
+            <div class="markets-list" id="marketsList">
+                <!-- 动态生成市场列表 -->
+            </div>
+        </aside>
+
+        <!-- 中间主内容 -->
+        <main class="main-content">
+            <!-- 市场详情页面 -->
+            <section class="content-section active" id="markets-section">
+                <div class="market-detail" id="marketDetail">
+                    <!-- 动态生成市场详情 -->
+                </div>
+            </section>
+
+            <!-- 交换页面 -->
+            <section class="content-section" id="exchange-section">
+                <h2>代币交换</h2>
+                <div class="exchange-section">
+                    <div class="token-input-group">
+                        <div class="token-header">
+                            <span class="token-label">卖出</span>
+                            <span class="token-balance">余额: <span id="fromTokenBalance">10,000</span></span>
+                        </div>
+                        <div class="token-input-row">
+                            <input type="number" class="token-input" id="fromAmount" placeholder="0.0" oninput="calculateExchange()">
+                            <div class="token-selector" id="fromToken" onclick="selectToken('from')">USDT</div>
+                        </div>
+                    </div>
+
+                    <div class="exchange-arrow" onclick="swapTokens()">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+
+                    <div class="token-input-group">
+                        <div class="token-header">
+                            <span class="token-label">买入</span>
+                            <span class="token-balance">余额: <span id="toTokenBalance">5,000</span></span>
+                        </div>
+                        <div class="token-input-row">
+                            <input type="number" class="token-input" id="toAmount" placeholder="0.0" readonly>
+                            <div class="token-selector" id="toToken">PFI</div>
+                        </div>
+                    </div>
+
+                    <button class="exchange-btn" onclick="executeSwap()">交换</button>
+                </div>
+
+                <!-- K线图 -->
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </section>
+
+            <!-- 质押页面 -->
+            <section class="content-section" id="staking-section">
+                <h2>庄家质押</h2>
+                <div class="staking-stats">
+                    <div class="staking-stat">
+                        <div class="stat-label">我的质押</div>
+                        <div class="stat-value" id="myStake">0 PFI</div>
+                    </div>
+                    <div class="staking-stat">
+                        <div class="stat-label">总质押量</div>
+                        <div class="stat-value" id="totalStake">1.25M PFI</div>
+                    </div>
+                    <div class="staking-stat">
+                        <div class="stat-label">我的占比</div>
+                        <div class="stat-value" id="myStakeRatio">0%</div>
+                    </div>
+                    <div class="staking-stat">
+                        <div class="stat-label">年化收益</div>
+                        <div class="stat-value" id="aprRate">24.5%</div>
+                    </div>
+                </div>
+
+                <div class="staking-form">
+                    <input type="number" class="staking-input" id="stakeAmount" placeholder="输入质押数量">
+                    <div class="staking-actions">
+                        <button class="stake-btn" onclick="stakeTokens()">质押</button>
+                        <button class="unstake-btn" onclick="unstakeTokens()">解押</button>
+                    </div>
+                </div>
+
+                <div class="staking-stats">
+                    <div class="staking-stat">
+                        <div class="stat-label">今日收益</div>
+                        <div class="stat-value" id="dailyRewards">0 PFI</div>
+                    </div>
+                    <div class="staking-stat">
+                        <div class="stat-label">累计收益</div>
+                        <div class="stat-value" id="totalRewards">0 PFI</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 推广页面 -->
+            <section class="content-section" id="referral-section">
+                <h2>推广系统</h2>
+                <div class="referral-code">
+                    <span>邀请码: <strong id="myReferralCode">PFI123456</strong></span>
+                    <button class="copy-btn" onclick="copyReferralCode()">复制</button>
+                </div>
+
+                <div class="referral-stats">
+                    <div class="referral-stat">
+                        <div class="stat-label">邀请人数</div>
+                        <div class="stat-value" id="referralCount">0</div>
+                    </div>
+                    <div class="referral-stat">
+                        <div class="stat-label">佣金收益</div>
+                        <div class="stat-value" id="referralEarnings">0 PFI</div>
+                    </div>
+                </div>
+
+                <h4>佣金层级</h4>
+                <div class="level-breakdown">
+                    <div class="level-item">
+                        <span>1级 (直推)</span>
+                        <span>20%</span>
+                    </div>
+                    <div class="level-item">
+                        <span>2级</span>
+                        <span>10%</span>
+                    </div>
+                    <div class="level-item">
+                        <span>3级</span>
+                        <span>8%</span>
+                    </div>
+                    <div class="level-item">
+                        <span>4级</span>
+                        <span>5%</span>
+                    </div>
+                    <div class="level-item">
+                        <span>5级</span>
+                        <span>3%</span>
+                    </div>
+                    <div class="level-item">
+                        <span>6-10级</span>
+                        <span>1%</span>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 右侧面板 -->
+        <aside class="right-panel">
+            <!-- TradingView图表 -->
+            <div class="panel-section">
+                <div class="panel-title">PFI/USDT 价格</div>
+                <div class="chart-container mini-chart">
+                    <canvas id="miniChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 我的投注 -->
+            <div class="panel-section">
+                <div class="panel-title">我的投注</div>
+                <div id="myBets">
+                    <!-- 动态生成投注记录 -->
+                </div>
+            </div>
+
+            <!-- 实时统计 -->
+            <div class="panel-section">
+                <div class="panel-title">平台统计</div>
+                <div class="staking-stats">
+                    <div class="staking-stat">
+                        <div class="stat-label">24h交易量</div>
+                        <div class="stat-value">2.5M PFI</div>
+                    </div>
+                    <div class="staking-stat">
+                        <div class="stat-label">活跃用户</div>
+                        <div class="stat-value">12,547</div>
+                    </div>
+                    <div class="staking-stat">
+                        <div class="stat-label">总锁定价值</div>
+                        <div class="stat-value">$45.2M</div>
+                    </div>
+                    <div class="staking-stat">
+                        <div class="stat-label">手续费池</div>
+                        <div class="stat-value">158K PFI</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 直播模态框 -->
+    <div class="modal" id="streamModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">直播观看</div>
+                <button class="close-btn" onclick="closeStream()">&times;</button>
+            </div>
+            <div class="live-stream">
+                <iframe id="streamFrame" width="100%" height="300" frameborder="0" allow="autoplay; fullscreen"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通知容器 -->
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // 全局状态
+        let currentMarket = null;
+        let userBalances = {
+            usdt: 10000,
+            pfi: 5000
+        };
+        let userStake = 0;
+        let exchangeRate = 2.0; // 1 USDT = 2 PFI
+
+        // 市场数据
+        const markets = [
+            {
+                id: 1,
+                category: 'sports',
+                title: 'NBA总决赛Lakers vs Warriors',
+                description: 'Lakers能否在7场比赛中获胜?',
+                deadline: '2024-06-15T20:00:00Z',
+                totalVolume: 125000,
+                yesOdds: 65,
+                noOdds: 35,
+                liveUrl: 'https://www.youtube.com/embed/jfKfPfyJRdk'
+            },
+            {
+                id: 2,
+                category: 'crypto',
+                title: 'BTC价格突破10万美元',
+                description: 'Bitcoin在2024年底前是否会突破100k?',
+                deadline: '2024-12-31T23:59:59Z',
+                totalVolume: 89000,
+                yesOdds: 42,
+                noOdds: 58,
+                liveUrl: null
+            },
+            {
+                id: 3,
+                category: 'kol',
+                title: 'Elon Musk 发布火星计划',
+                description: 'Musk是否会在年内发布具体火星移居计划?',
+                deadline: '2024-12-31T23:59:59Z',
+                totalVolume: 67000,
+                yesOdds: 28,
+                noOdds: 72,
+                liveUrl: null
+            },
+            {
+                id: 4,
+                category: 'politics',
+                title: '2024美国大选结果',
+                description: '现任总统是否会连任?',
+                deadline: '2024-11-05T23:59:59Z',
+                totalVolume: 234000,
+                yesOdds: 51,
+                noOdds: 49,
+                liveUrl: null
+            },
+            {
+                id: 5,
+                category: 'sports',
+                title: '世界杯冠军预测',
+                description: '巴西队能否获得2026世界杯冠军?',
+                deadline: '2026-07-19T23:59:59Z',
+                totalVolume: 156000,
+                yesOdds: 38,
+                noOdds: 62,
+                liveUrl: 'https://www.youtube.com/embed/jfKfPfyJRdk'
+            }
+        ];
+
+        // 用户投注记录
+        let userBets = [];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            renderMarkets();
+            selectMarket(1);
+            updateBalanceDisplay();
+            initializeChart();
+            setupEventListeners();
+            
+            // 生成随机邀请码
+            document.getElementById('myReferralCode').textContent = 'PFI' + Math.random().toString(36).substr(2, 6).toUpperCase();
+        }
+
+        function setupEventListeners() {
+            // 导航切换
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const section = this.dataset.section;
+                    switchSection(section);
+                    
+                    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 移动端点击后关闭菜单
+                    if (window.innerWidth <= 768) {
+                        closeMobileMenu();
+                    }
+                });
+            });
+
+            // 市场筛选
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const filter = this.dataset.filter;
+                    filterMarkets(filter);
+                });
+            });
+
+            // 移动端触摸优化
+            if ('ontouchstart' in window) {
+                document.body.addEventListener('touchstart', function() {});
+            }
+
+            // 点击外部关闭移动菜单
+            document.addEventListener('click', function(e) {
+                const navLinks = document.getElementById('navLinks');
+                const mobileBtn = document.querySelector('.mobile-menu-btn');
+                
+                if (navLinks && navLinks.classList.contains('mobile-open') &&
+                    !navLinks.contains(e.target) &&
+                    !mobileBtn.contains(e.target)) {
+                    closeMobileMenu();
+                }
+            });
+
+            // 监听屏幕方向变化
+            window.addEventListener('orientationchange', function() {
+                setTimeout(() => {
+                    closeMobileMenu();
+                    window.scrollTo(0, 0);
+                }, 300);
+            });
+
+            // 监听窗口大小变化
+            window.addEventListener('resize', function() {
+                optimizeScrolling();
+                if (window.innerWidth > 768) {
+                    closeMobileMenu();
+                }
+            });
+        }
+
+        function switchSection(section) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(section + '-section').classList.add('active');
+        }
+
+        function renderMarkets(filter = 'all') {
+            const marketsList = document.getElementById('marketsList');
+            const filteredMarkets = filter === 'all' ? markets : markets.filter(m => m.category === filter);
+            
+            marketsList.innerHTML = filteredMarkets.map(market => `
+                <div class="market-item ${currentMarket?.id === market.id ? 'active' : ''}" onclick="selectMarket(${market.id})">
+                    <div class="market-title">${market.title}</div>
+                    <div class="market-odds">
+                        <span class="odds-yes">是 ${market.yesOdds.toFixed(2)}%</span>
+                        <span class="odds-no">否 ${market.noOdds.toFixed(2)}%</span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #64748b; margin-top: 3px;">
+                        总量: ${(market.totalVolume / 1000).toFixed(1)}K PFI
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterMarkets(filter) {
+            renderMarkets(filter);
+        }
+
+        function selectMarket(marketId) {
+            currentMarket = markets.find(m => m.id === marketId);
+            if (!currentMarket) return;
+            
+            renderMarketDetail();
+            renderMarkets(); // 重新渲染以更新active状态
+        }
+
+        function renderMarketDetail() {
+            const detail = document.getElementById('marketDetail');
+            
+            detail.innerHTML = `
+                <div class="market-info">
+                    <h2>${currentMarket.title}</h2>
+                    <p>${currentMarket.description}</p>
+                    
+                    <div class="market-meta">
+                        <div class="meta-item">
+                            <div class="meta-label">总交易量</div>
+                            <div class="meta-value">${(currentMarket.totalVolume / 1000).toFixed(1)}K PFI</div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">截止时间</div>
+                            <div class="meta-value">${new Date(currentMarket.deadline).toLocaleDateString()}</div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">参与人数</div>
+                            <div class="meta-value">${Math.floor(Math.random() * 500) + 100}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="betting-section">
+                    <div class="bet-option yes" onclick="selectBetOption('yes')">
+                        <div class="option-title" style="color: #22c55e;">看涨 (是)</div>
+                        <div class="option-odds" style="color: #22c55e;">${currentMarket.yesOdds.toFixed(2)}%</div>
+                        <div class="option-price">${(currentMarket.yesOdds/100).toFixed(2)} PFI</div>
+                    </div>
+                    <div class="bet-option no" onclick="selectBetOption('no')">
+                        <div class="option-title" style="color: #ef4444;">看跌 (否)</div>
+                        <div class="option-odds" style="color: #ef4444;">${currentMarket.noOdds.toFixed(2)}%</div>
+                        <div class="option-price">${(currentMarket.noOdds/100).toFixed(2)} PFI</div>
+                    </div>
+                </div>
+
+                <div class="bet-form">
+                    <input type="number" class="bet-input" id="betAmount" placeholder="输入押注金额 (PFI)" min="1" max="${userBalances.pfi}">
+                    <button class="bet-btn" onclick="placeBet()">确认投注</button>
+                </div>
+
+                <div style="text-align: center; margin: 10px 0; color: #64748b; font-size: 0.9rem;">
+                    预期收益: <span id="expectedReturn">0 PFI</span>
+                </div>
+
+                ${currentMarket.liveUrl ? `
+                    <button class="bet-btn" onclick="openStream()" style="width: 100%; margin-top: 10px;">
+                        <i class="fas fa-play"></i> 观看直播
+                    </button>
+                ` : ''}
+
+                <div class="my-bets">
+                    <h4>我的投注记录</h4>
+                    <div id="marketBets">${renderMarketBets()}</div>
+                </div>
+            `;
+
+            // 添加投注金额监听
+            document.getElementById('betAmount').addEventListener('input', calculateExpectedReturn);
+        }
+
+        function renderMarketBets() {
+            const marketBets = userBets.filter(bet => bet.marketId === currentMarket.id);
+            if (marketBets.length === 0) {
+                return '<div style="color: #64748b; text-align: center; padding: 15px; font-size: 0.85rem;">暂无投注记录</div>';
+            }
+
+            return marketBets.map(bet => `
+                <div class="bet-record">
+                    <div>
+                        <div>${bet.type === 'yes' ? '看涨' : '看跌'} ${bet.amount} PFI</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">${new Date(bet.timestamp).toLocaleString()}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: ${bet.potential > bet.amount ? '#22c55e' : '#ef4444'};">
+                            预期: ${bet.potential.toFixed(2)} PFI
+                        </div>
+                        <div style="font-size: 0.75rem; color: #64748b;">
+                            ${bet.odds.toFixed(2)}%
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        let selectedBetType = null;
+
+        function selectBetOption(type) {
+            selectedBetType = type;
+            
+            document.querySelectorAll('.bet-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            
+            document.querySelector(`.bet-option.${type}`).classList.add('selected');
+            calculateExpectedReturn();
+        }
+
+        function calculateExpectedReturn() {
+            const amount = parseFloat(document.getElementById('betAmount').value) || 0;
+            const returnSpan = document.getElementById('expectedReturn');
+            
+            if (!selectedBetType || amount <= 0) {
+                returnSpan.textContent = '0 PFI';
+                return;
+            }
+
+            const odds = selectedBetType === 'yes' ? currentMarket.yesOdds : currentMarket.noOdds;
+            const expectedReturn = (amount * 100 / odds) - amount;
+            
+            returnSpan.textContent = `${expectedReturn.toFixed(2)} PFI`;
+        }
+
+        function placeBet() {
+            const amount = parseFloat(document.getElementById('betAmount').value);
+            
+            if (!selectedBetType) {
+                showNotification('请选择投注类型', 'error');
+                return;
+            }
+            
+            if (!amount || amount <= 0) {
+                showNotification('请输入有效的投注金额', 'error');
+                return;
+            }
+            
+            if (amount > userBalances.pfi) {
+                showNotification('PFI余额不足', 'error');
+                return;
+            }
+
+            // 执行投注
+            userBalances.pfi -= amount;
+            
+            const odds = selectedBetType === 'yes' ? currentMarket.yesOdds : currentMarket.noOdds;
+            const potential = amount * 100 / odds;
+            
+            userBets.push({
+                id: Date.now(),
+                marketId: currentMarket.id,
+                marketTitle: currentMarket.title,
+                type: selectedBetType,
+                amount: amount,
+                odds: odds,
+                potential: potential,
+                timestamp: new Date().toISOString()
+            });
+
+            updateBalanceDisplay();
+            renderMarketDetail();
+            renderMyBets();
+            
+            showNotification(`投注成功! ${selectedBetType === 'yes' ? '看涨' : '看跌'} ${amount} PFI`, 'success');
+            
+            // 重置选择
+            selectedBetType = null;
+            document.querySelector('#betAmount').value = '';
+        }
+
+        function renderMyBets() {
+            const myBetsContainer = document.getElementById('myBets');
+            
+            if (userBets.length === 0) {
+                myBetsContainer.innerHTML = '<div style="color: #64748b; text-align: center; padding: 15px; font-size: 0.85rem;">暂无投注记录</div>';
+                return;
+            }
+
+            myBetsContainer.innerHTML = userBets.slice(-5).reverse().map(bet => `
+                <div class="bet-record">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem;">${bet.marketTitle}</div>
+                        <div style="font-size: 0.75rem; color: #64748b;">
+                            ${bet.type === 'yes' ? '看涨' : '看跌'} • ${new Date(bet.timestamp).toLocaleDateString()}
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div>${bet.amount} PFI</div>
+                        <div style="font-size: 0.75rem; color: #22c55e;">
+                            +${(bet.potential - bet.amount).toFixed(2)} PFI
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 交换功能
+        function calculateExchange() {
+            const fromAmount = parseFloat(document.getElementById('fromAmount').value) || 0;
+            const toAmountInput = document.getElementById('toAmount');
+            
+            if (fromAmount > 0) {
+                const toAmount = fromAmount * exchangeRate;
+                toAmountInput.value = toAmount.toFixed(2);
+            } else {
+                toAmountInput.value = '';
+            }
+        }
+
+        function swapTokens() {
+            const fromToken = document.getElementById('fromToken');
+            const toToken = document.getElementById('toToken');
+            const fromBalance = document.getElementById('fromTokenBalance');
+            const toBalance = document.getElementById('toTokenBalance');
+            
+            // 交换代币名称
+            const tempToken = fromToken.textContent;
+            fromToken.textContent = toToken.textContent;
+            toToken.textContent = tempToken;
+            
+            // 交换余额显示
+            const tempBalance = fromBalance.textContent;
+            fromBalance.textContent = toBalance.textContent;
+            toBalance.textContent = tempBalance;
+            
+            // 更新汇率
+            exchangeRate = exchangeRate === 2.0 ? 0.5 : 2.0;
+            
+            // 清空输入
+            document.getElementById('fromAmount').value = '';
+            document.getElementById('toAmount').value = '';
+        }
+
+        function executeSwap() {
+            const fromAmount = parseFloat(document.getElementById('fromAmount').value);
+            const fromToken = document.getElementById('fromToken').textContent;
+            
+            if (!fromAmount || fromAmount <= 0) {
+                showNotification('请输入有效的交换数量', 'error');
+                return;
+            }
+            
+            if (fromToken === 'USDT') {
+                if (fromAmount > userBalances.usdt) {
+                    showNotification('USDT余额不足', 'error');
+                    return;
+                }
+                
+                userBalances.usdt -= fromAmount;
+                userBalances.pfi += fromAmount * exchangeRate;
+                
+                showNotification(`成功兑换 ${fromAmount} USDT → ${(fromAmount * exchangeRate).toFixed(2)} PFI`, 'success');
+            } else {
+                if (fromAmount > userBalances.pfi) {
+                    showNotification('PFI余额不足', 'error');
+                    return;
+                }
+                
+                userBalances.pfi -= fromAmount;
+                userBalances.usdt += fromAmount * exchangeRate;
+                
+                showNotification(`成功兑换 ${fromAmount} PFI → ${(fromAmount * exchangeRate).toFixed(2)} USDT`, 'success');
+            }
+            
+            updateBalanceDisplay();
+            document.getElementById('fromAmount').value = '';
+            document.getElementById('toAmount').value = '';
+        }
+
+        // 质押功能
+        function stakeTokens() {
+            const amount = parseFloat(document.getElementById('stakeAmount').value);
+            
+            if (!amount || amount <= 0) {
+                showNotification('请输入有效的质押数量', 'error');
+                return;
+            }
+            
+            if (amount > userBalances.pfi) {
+                showNotification('PFI余额不足', 'error');
+                return;
+            }
+            
+            userBalances.pfi -= amount;
+            userStake += amount;
+            
+            updateStakeDisplay();
+            updateBalanceDisplay();
+            
+            showNotification(`成功质押 ${amount} PFI`, 'success');
+            document.getElementById('stakeAmount').value = '';
+        }
+
+        function unstakeTokens() {
+            const amount = parseFloat(document.getElementById('stakeAmount').value);
+            
+            if (!amount || amount <= 0) {
+                showNotification('请输入有效的解押数量', 'error');
+                return;
+            }
+            
+            if (amount > userStake) {
+                showNotification('质押余额不足', 'error');
+                return;
+            }
+            
+            userStake -= amount;
+            userBalances.pfi += amount;
+            
+            updateStakeDisplay();
+            updateBalanceDisplay();
+            
+            showNotification(`成功解押 ${amount} PFI`, 'success');
+            document.getElementById('stakeAmount').value = '';
+        }
+
+        function updateStakeDisplay() {
+            const totalStake = 1250000;
+            const ratio = userStake / totalStake * 100;
+            
+            document.getElementById('myStake').textContent = `${userStake} PFI`;
+            document.getElementById('myStakeRatio').textContent = `${ratio.toFixed(2)}%`;
+            
+            // 计算收益
+            const dailyRewards = userStake * 0.245 / 365;
+            document.getElementById('dailyRewards').textContent = `${dailyRewards.toFixed(2)} PFI`;
+        }
+
+        // 推广功能
+        function copyReferralCode() {
+            const code = document.getElementById('myReferralCode').textContent;
+            navigator.clipboard.writeText(`https://predictfi.com/ref/${code}`).then(() => {
+                showNotification('邀请链接已复制', 'success');
+            });
+        }
+
+        // 直播功能
+        function openStream() {
+            if (currentMarket.liveUrl) {
+                document.getElementById('streamFrame').src = currentMarket.liveUrl;
+                document.getElementById('streamModal').classList.add('show');
+            }
+        }
+
+        function closeStream() {
+            document.getElementById('streamModal').classList.remove('show');
+            document.getElementById('streamFrame').src = '';
+        }
+
+        // 工具函数
+        function updateBalanceDisplay() {
+            document.getElementById('usdtBalance').textContent = userBalances.usdt.toFixed(2);
+            document.getElementById('pfiBalance').textContent = userBalances.pfi.toFixed(2);
+            document.getElementById('fromTokenBalance').textContent = userBalances.usdt.toFixed(0);
+            document.getElementById('toTokenBalance').textContent = userBalances.pfi.toFixed(0);
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function connectWallet() {
+            showNotification('钱包连接功能开发中...', 'error');
+        }
+
+        // 初始化图表
+        function initializeChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            const miniCtx = document.getElementById('miniChart').getContext('2d');
+            
+            // 生成模拟价格数据
+            const labels = Array.from({length: 24}, (_, i) => `${i}:00`);
+            const data = Array.from({length: 24}, () => 2.0 + (Math.random() - 0.5) * 0.5);
+            
+            const chartConfig = {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'PFI/USDT',
+                        data: data,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'rgba(148, 163, 184, 0.1)'
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: 'rgba(148, 163, 184, 0.1)'
+                            },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+            
+            new Chart(ctx, chartConfig);
+            new Chart(miniCtx, {
+                ...chartConfig,
+                options: {
+                    ...chartConfig.options,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { display: false }
+                    }
+                }
+            });
+        }
+
+        // 模拟实时数据更新
+        setInterval(() => {
+            // 更新市场赔率
+            markets.forEach(market => {
+                const change = (Math.random() - 0.5) * 2;
+                market.yesOdds = Math.max(10, Math.min(90, market.yesOdds + change));
+                market.noOdds = 100 - market.yesOdds;
+            });
+            
+            renderMarkets();
+            if (currentMarket) {
+                renderMarketDetail();
+            }
+        }, 15000);
+
+        // 移动端菜单控制
+        function toggleMobileMenu() {
+            const navLinks = document.getElementById('navLinks');
+            const btn = document.querySelector('.mobile-menu-btn i');
+            
+            if (navLinks && btn) {
+                navLinks.classList.toggle('mobile-open');
+                
+                if (navLinks.classList.contains('mobile-open')) {
+                    btn.className = 'fas fa-times';
+                } else {
+                    btn.className = 'fas fa-bars';
+                }
+            }
+        }
+
+        function closeMobileMenu() {
+            const navLinks = document.getElementById('navLinks');
+            const btn = document.querySelector('.mobile-menu-btn i');
+            
+            if (navLinks && btn) {
+                navLinks.classList.remove('mobile-open');
+                btn.className = 'fas fa-bars';
+            }
+        }
+
+        // 优化移动端滚动
+        function optimizeScrolling() {
+            if (window.innerWidth <= 768) {
+                document.body.style.overflow = 'auto';
+                document.body.style.webkitOverflowScrolling = 'touch';
+            }
+        }
+
+        // 移动端双击缩放防止
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(event) {
+            const now = (new Date()).getTime();
+            if (now - lastTouchEnd <= 300) {
+                event.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // 初始化移动端优化
+        optimizeScrolling();
+
+        // 初始化用户数据
+        renderMyBets();
+        updateStakeDisplay();
+    </script>
+</body>
+</html>
